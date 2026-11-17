@@ -371,3 +371,15 @@ select {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+/* Scan Station: recently scanned list */
+.recent-scans h3 { margin: 0; }
+.recent-scans-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.recent-scan { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border: 1px solid #d8e4f4; border-left: 4px solid #2f9e5b; border-radius: 6px; background: #fff; }
+.recent-scan-failed { border-left-color: #c43d3d; background: #fff8f8; }
+.recent-scan time { font-variant-numeric: tabular-nums; color: #526a84; font-size: 0.85rem; white-space: nowrap; }
+.recent-scan-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.45rem; min-width: 0; overflow-wrap: anywhere; }
+.recent-scan-name .muted { font-size: 0.85rem; flex-basis: 100%; }
+.recent-scan-status { font-size: 0.78rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px; white-space: nowrap; }
+.recent-scan-status.ok { background: #e6f5ec; color: #1f6b3e; }
+.recent-scan-status.failed { background: #fbe7e7; color: #8f2626; }

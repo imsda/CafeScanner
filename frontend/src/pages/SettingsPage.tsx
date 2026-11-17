@@ -440,6 +440,20 @@ export function SettingsPage() {
           />
         </label>
         <label>
+          Recently scanned list length (0–20, 0 hides it)
+          <input
+            type="number"
+            min={0}
+            max={20}
+            step={1}
+            value={settings.recentScansCount}
+            onChange={(e) =>
+              setSettings({ ...settings, recentScansCount: Math.min(20, Math.max(0, Math.trunc(Number(e.target.value)) || 0)) })
+            }
+          />
+          <span className="muted">How many recent scans the Scan Station lists. Applies to every station.</span>
+        </label>
+        <label>
           Station name
           <input
             value={settings.stationName}

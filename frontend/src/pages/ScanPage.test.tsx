@@ -117,3 +117,46 @@ describe('Scan station', () => {
     expect(screen.queryByRole('button', { name: 'One more meal' })).not.toBeInTheDocument();
   });
 });
+
+describe('Recently scanned list', () => {
+  const recentRow = (id: number, name: string, extra: Record<string, unknown> = {}) => ({
+    id, timestamp: '2026-11-17T17:04:00.000Z', name, personId: String(id), personType: 'STAFF', mealType: 'LUNCH',
+    result: 'SUCCESS', failureReason: null, quantity: 1, ...extra,
+  });
+
+  function setupRecent(limit: number) {
+    let scans = [recentRow(1, 'Ann Recent')];
+    const api = mockApi((request) => {
+      if (request.url.endsWith('/scan/settings')) return { json: { scannerCooldownSeconds: 1, mealTrackingMode: 'tally', scannerDiagnosticsEnabled: false } };
+      if (request.url.endsWith('/scan/warnings/status')) return { json: { hasWarnings: false } };
+      if (request.url.endsWith('/meta')) return { json: { schoolName: 'Test', timezone: 'UTC', mealTrackingMode: 'tally' } };
+      if (request.url.endsWith('/scan/recent')) return { json: { limit, scans: limit > 0 ? scans : [] } };
+      if (request.url.endsWith('/scan') && request.method === 'POST') {
+        scans = [recentRow(2, 'Ben Recent', { quantity: 3 }), recentRow(-1, 'bad-id', { result: 'FAILURE', failureReason: 'INVALID_PERSON_ID', personId: 'bad-id' }), ...scans];
+        return success(request);
+      }
+      return undefined;
+    });
+    render(<ScanPage />);
+    return { api, box: screen.getByLabelText('Person ID input') as HTMLInputElement, user: userEvent.setup() };
+  }
+
+  it('lists recent scans and refreshes after each scan', async () => {
+    const { box, user } = setupRecent(5);
+    expect(await screen.findByText('Recently scanned')).toBeInTheDocument();
+    expect(screen.getByText('Ann Recent')).toBeInTheDocument();
+
+    await user.type(box, '2{Enter}');
+    expect(await screen.findByText('Ben Recent')).toBeInTheDocument();
+    expect(screen.getByText('×3')).toBeInTheDocument();
+    expect(screen.getByText('Invalid person id')).toBeInTheDocument();
+    const names = screen.getAllByRole('listitem').map((item) => item.textContent ?? '').filter((text) => /Recent|bad-id/.test(text));
+    expect(names[0]).toContain('Ben Recent');
+  });
+
+  it('is hidden when the admin sets the length to 0', async () => {
+    const { api } = setupRecent(0);
+    await waitFor(() => expect(api.calls.some((call) => call.url.endsWith('/scan/recent'))).toBe(true));
+    expect(screen.queryByText('Recently scanned')).not.toBeInTheDocument();
+  });
+});

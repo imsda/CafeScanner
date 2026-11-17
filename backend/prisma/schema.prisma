@@ -145,6 +145,7 @@ model Setting {
   tallyWeekStartsOn        String           @default("MONDAY")
   studentMealWarningDays   Int              @default(1)
   villageStudentMealWarningsEnabled Boolean @default(true)
+  recentScansCount         Int              @default(5)
   googleLastAutoImportAt   DateTime?
   googleLastAutoImportSummary String?
   googleLastSyncSuccessAt  DateTime?
@@ -188,6 +189,7 @@ model ScanTransaction {
   @@index([personId, mealType, result, timestamp])
   @@index([scannedValue, timestamp])
   @@index([timestamp])
+  @@index([adminUserId, timestamp])
 }
 
 
