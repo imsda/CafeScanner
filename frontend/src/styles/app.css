@@ -373,6 +373,7 @@ select {
 }
 
 /* Scan Station: recently scanned list */
+.scan-side { display: flex; flex-direction: column; gap: 1rem; align-self: start; min-width: 0; }
 .recent-scans h3 { margin: 0; }
 .recent-scans-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .recent-scan { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border: 1px solid #d8e4f4; border-left: 4px solid #2f9e5b; border-radius: 6px; background: #fff; }
