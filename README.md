@@ -503,7 +503,7 @@ For Tally Up, add **User Type** in column G (or another column with that header)
 
 On the scan station, **Find a person by ID or name** shows up to 20 matches. Click **Scan ID** to submit the usual scan, including cooldowns and student limits. Searching alone does not count a meal. Camp Meeting names search ticket records; scanning a shared ID follows the existing ticket selection rules.
 
-Under the scan result on the right, **Recently scanned** lists the latest scans made by the signed-in station account, newest first, with the time, name, ID, meal and whether the scan was recorded or refused (a multi-meal scan shows as one entry, e.g. ×3). It shows 5 entries by default; an admin changes the number for every station in **Settings → Scanner → Recently scanned list length** (0–20, 0 hides the list).
+Under the scan result on the right, **Recently scanned** lists every scan made by the signed-in station account during the current meal period, newest first, with the time, name, ID, meal and whether the scan was recorded or refused (a multi-meal scan shows as one entry, e.g. ×3). A meal period runs from that meal's start time until the next meal starts (before breakfast it covers the day so far). The list scrolls; an admin sets how many rows show before it scrolls in **Settings → Scanner** (default 5, 0–20, 0 hides the list), and the setting applies to every station.
 
 ### Sync ownership and efficiency
 

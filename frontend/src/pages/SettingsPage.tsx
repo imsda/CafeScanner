@@ -440,7 +440,7 @@ export function SettingsPage() {
           />
         </label>
         <label>
-          Recently scanned list length (0–20, 0 hides it)
+          Recently scanned: rows shown before scrolling (0–20, 0 hides it)
           <input
             type="number"
             min={0}
@@ -451,7 +451,7 @@ export function SettingsPage() {
               setSettings({ ...settings, recentScansCount: Math.min(20, Math.max(0, Math.trunc(Number(e.target.value)) || 0)) })
             }
           />
-          <span className="muted">How many recent scans the Scan Station lists. Applies to every station.</span>
+          <span className="muted">The list scrolls back through the current meal period's scans. Applies to every station.</span>
         </label>
         <label>
           Station name

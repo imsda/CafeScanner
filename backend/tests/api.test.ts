@@ -7,6 +7,7 @@ import { useIsolatedDatabase, startTestApp } from './helpers/testApp.js';
 const database = useIsolatedDatabase('api');
 const { prisma } = await import('../src/db.js');
 const bcrypt = (await import('bcryptjs')).default;
+const { currentMealPeriod } = await import('../src/services/recentScans.js');
 const client = await startTestApp();
 const { request, login } = client;
 
@@ -282,10 +283,12 @@ test('scan quantity records several meals for staff/guests but never for student
   for (const invalid of [0, 21, 1.5, '3']) assert.equal((await scan('qty-staff', invalid)).status, 400, String(invalid));
 });
 
-test('recent scans list the signed-in station\'s latest scans, newest first, using the admin setting', async () => {
+test('recent scans list the signed-in station\'s scans for the current meal period, newest first', async () => {
   const admin = await login('admin');
-  await prisma.adminUser.create({ data: { username: 'recent-kiosk', passwordHash, role: 'SCANNER' } });
+  const kiosk = await prisma.adminUser.create({ data: { username: 'recent-kiosk', passwordHash, role: 'SCANNER' } });
   const cookie = await login('recent-kiosk');
+  // A scan from before today's meal period is not listed.
+  await prisma.scanTransaction.create({ data: { adminUserId: kiosk.id, scannedValue: 'yesterday', mealType: 'DINNER', result: 'SUCCESS', timestamp: new Date(Date.now() - 36 * 3600_000) } });
   const names = ['Ann', 'Ben', 'Cal', 'Dee', 'Eve', 'Fay', 'Gus'];
   for (const name of names) {
     await prisma.person.create({ data: { firstName: name, lastName: 'Recent', personId: `recent-${name}`, codeValue: `recent-${name}`, personType: 'STAFF' } });
@@ -299,15 +302,20 @@ test('recent scans list the signed-in station\'s latest scans, newest first, usi
   await request('/api/scan', { method: 'POST', cookie: other, json: { personId: 'recent-Ann', manualMealOverride: 'DINNER' } });
 
   const recent = await (await request('/api/scan/recent', { cookie })).json();
-  assert.equal(recent.limit, 5);
-  assert.deepEqual(recent.scans.map((scan: { name: string }) => scan.name), ['nobody-here', 'Gus Recent', 'Fay Recent', 'Eve Recent', 'Dee Recent']);
+  assert.equal(recent.limit, 5, 'rows visible before the list scrolls');
+  assert.ok(recent.period.since, 'the meal period start is reported');
+  // Every scan of the period is returned (the list scrolls), not just the visible rows.
+  assert.deepEqual(recent.scans.map((scan: { name: string }) => scan.name),
+    ['nobody-here', 'Gus Recent', 'Fay Recent', 'Eve Recent', 'Dee Recent', 'Cal Recent', 'Ben Recent', 'Ann Recent']);
   assert.equal(recent.scans[0].result, 'FAILURE');
   assert.equal(recent.scans[0].failureReason, 'INVALID_PERSON_ID');
   assert.equal(recent.scans[1].quantity, 3, 'a quantity scan is one entry');
 
-  // Admins change the number for every station.
+  // Admins change the visible rows for every station; 0 hides the list.
   assert.equal((await request('/api/settings', { method: 'PUT', cookie: admin, json: { recentScansCount: 2 } })).status, 200);
-  assert.equal((await (await request('/api/scan/recent', { cookie })).json()).scans.length, 2);
+  const two = await (await request('/api/scan/recent', { cookie })).json();
+  assert.equal(two.limit, 2);
+  assert.equal(two.scans.length, 8);
   assert.equal((await (await request('/api/scan/settings', { cookie })).json()).recentScansCount, 2);
   assert.equal((await request('/api/settings', { method: 'PUT', cookie: admin, json: { recentScansCount: 0 } })).status, 200);
   assert.deepEqual((await (await request('/api/scan/recent', { cookie })).json()).scans, []);
@@ -316,6 +324,17 @@ test('recent scans list the signed-in station\'s latest scans, newest first, usi
   }
   assert.equal((await request('/api/settings', { method: 'PUT', cookie, json: { recentScansCount: 9 } })).status, 403, 'scanner accounts cannot change it');
   await request('/api/settings', { method: 'PUT', cookie: admin, json: { recentScansCount: 5 } });
+});
+
+test('the meal period runs from a meal\'s start until the next meal starts', () => {
+  const settings = { timezone: 'America/Chicago', breakfastStart: '07:00', lunchStart: '11:30', dinnerStart: '17:00' };
+  // 2026-12-02 is CST (UTC-6).
+  const at = (local: string) => new Date(`2026-12-02T${local}:00-06:00`);
+  assert.deepEqual(currentMealPeriod(at('12:45'), settings), { mealType: 'LUNCH', since: at('11:30').toISOString() });
+  assert.deepEqual(currentMealPeriod(at('15:10'), settings), { mealType: 'LUNCH', since: at('11:30').toISOString() }, 'after the window closes');
+  assert.deepEqual(currentMealPeriod(at('17:00'), settings), { mealType: 'DINNER', since: at('17:00').toISOString() });
+  assert.deepEqual(currentMealPeriod(at('23:59'), settings), { mealType: 'DINNER', since: at('17:00').toISOString() });
+  assert.deepEqual(currentMealPeriod(at('06:15'), settings), { mealType: null, since: at('00:00').toISOString() }, 'before breakfast: the day so far');
 });
 
 // Runs last: it exhausts the login rate limit for 127.0.0.1 in this process.
