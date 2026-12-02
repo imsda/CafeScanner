@@ -407,3 +407,9 @@ select {
 /* The idle "Ready" card only needs room for its one line. */
 .scan-result.info { min-height: 0; }
 .scan-result.info h2 { margin-top: 0; }
+
+/* Recently scanned: scrolls back through the meal period; height set from the admin setting. */
+.recent-scans { --recent-scan-row: 3.6rem; }
+.recent-scans-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.recent-scans-heading .muted { font-size: 0.85rem; }
+.recent-scans-list { overflow-y: auto; overscroll-behavior: contain; padding-right: 0.25rem; }

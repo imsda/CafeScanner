@@ -6,7 +6,7 @@ import { MAX_SCAN_QUANTITY, processScan } from '../services/scanService.js';
 import { getStudentWarningStatus } from '../services/studentMealWarningService.js';
 
 import { searchPeople } from '../services/searchPeople.js';
-import { getRecentScans } from '../services/recentScans.js';
+import { currentMealPeriod, getRecentScans } from '../services/recentScans.js';
 
 const router = asyncRouter();
 
@@ -41,10 +41,16 @@ router.put('/settings', async (req, res) => {
   } catch { return res.status(500).json({ error: 'Unable to save scanner preferences.' }); }
 });
 
-// The most recent scans made by the signed-in account, for the Scan Station's "Recently scanned" list.
+// Scans made by the signed-in account during the current meal period, for the Scan Station's
+// scrolling "Recently scanned" list. `limit` is how many rows show before the list scrolls (0 hides it).
 router.get('/recent', async (req, res) => {
-  const settings = await prisma.setting.findUniqueOrThrow({ where: { id: 1 }, select: { recentScansCount: true } });
-  res.json({ limit: settings.recentScansCount, scans: await getRecentScans(req.session.adminUserId!, settings.recentScansCount) });
+  const settings = await prisma.setting.findUniqueOrThrow({
+    where: { id: 1 },
+    select: { recentScansCount: true, timezone: true, breakfastStart: true, lunchStart: true, dinnerStart: true }
+  });
+  const period = currentMealPeriod(new Date(), settings);
+  const scans = settings.recentScansCount > 0 ? await getRecentScans(req.session.adminUserId!, new Date(period.since)) : [];
+  res.json({ limit: settings.recentScansCount, period, scans });
 });
 
 router.get('/people', async (req, res) => {

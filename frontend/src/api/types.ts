@@ -219,6 +219,13 @@ export interface SystemUpdateLog {
   log: string;
 }
 
+/** GET /scan/recent: this account's scans in the current meal period; `limit` rows show before scrolling. */
+export interface RecentScansResponse {
+  limit: number;
+  period: { mealType: MealType | null; since: string };
+  scans: RecentScan[];
+}
+
 /** One row of the Scan Station's "Recently scanned" list (GET /scan/recent). */
 export interface RecentScan {
   id: number;

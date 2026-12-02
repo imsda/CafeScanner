@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { ApiError, api, errorMessage } from "../api/client";
-import type { MealTrackingMode, MealType, RecentScan, ScanResponse, Settings } from "../api/types";
+import type { MealTrackingMode, MealType, RecentScansResponse, ScanResponse, Settings } from "../api/types";
 import { useSchoolMeta } from "../hooks/useSchoolMeta";
 import QrScanner from "../components/QrScanner";
 import { ScanResultCard } from "../components/ScanResultCard";
@@ -39,7 +39,7 @@ export function ScanPage() {
   const [scanNotice, setScanNotice] = useState("");
   const [searchStatus, setSearchStatus] = useState("");
   // The admin-set list length (Settings → Scanner); 0 hides the list.
-  const [recentScans, setRecentScans] = useState<{ limit: number; scans: RecentScan[] } | null>(null);
+  const [recentScans, setRecentScans] = useState<RecentScansResponse | null>(null);
   const { meta } = useSchoolMeta();
   useEffect(() => {
     setPeopleMatches([]);
@@ -125,7 +125,7 @@ export function ScanPage() {
 
   // Recently scanned list: loaded on open and refreshed after every scan.
   const refreshRecentScans = () => {
-    api<{ limit: number; scans: RecentScan[] }>("/scan/recent")
+    api<RecentScansResponse>("/scan/recent")
       .then(setRecentScans)
       // Keep the last list; the next scan retries.
       .catch(() => undefined);
@@ -499,11 +499,23 @@ export function ScanPage() {
         </div>
         {recentScans && recentScans.limit > 0 && (
           <section className="card stack recent-scans">
-            <h3>Recently scanned</h3>
+            <div className="recent-scans-heading">
+              <h3>Recently scanned</h3>
+              <span className="muted">
+                {recentScans.period.mealType ? formatMealLabel(recentScans.period.mealType) : "Today"}
+                {" · "}{recentScans.scans.length} scan{recentScans.scans.length === 1 ? "" : "s"}
+              </span>
+            </div>
             {recentScans.scans.length === 0 ? (
-              <p className="muted">No scans from this station yet.</p>
+              <p className="muted">No scans from this station yet this meal period.</p>
             ) : (
-              <ol className="recent-scans-list">
+              <ol
+                className="recent-scans-list"
+                aria-label="Scans this meal period, newest first"
+                // The admin setting is how many rows show before the list scrolls.
+                style={{ maxHeight: `calc(${recentScans.limit} * var(--recent-scan-row))` }}
+                tabIndex={0}
+              >
                 {recentScans.scans.map((scan) => {
                   const ok = scan.result === "SUCCESS";
                   return (
@@ -513,7 +525,7 @@ export function ScanPage() {
                         <strong>{scan.name}</strong>
                         {scan.quantity > 1 && <span className="count-badge">×{scan.quantity}</span>}
                         <span className="muted">
-                          {[scan.personId && scan.personId !== scan.name ? `ID ${scan.personId}` : "", scan.mealType ? formatMealLabel(scan.mealType) : ""]
+                          {[scan.personId && scan.personId !== scan.name ? `ID ${scan.personId}` : "", scan.mealType && scan.mealType !== "NONE" ? formatMealLabel(scan.mealType) : "No meal period"]
                             .filter(Boolean).join(" · ")}
                         </span>
                       </span>
