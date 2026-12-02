@@ -441,36 +441,6 @@ export function ScanPage() {
             })}</ul>
           </>}
         </div>
-        {recentScans && recentScans.limit > 0 && (
-          <div className="stack recent-scans">
-            <h3>Recently scanned</h3>
-            {recentScans.scans.length === 0 ? (
-              <p className="muted">No scans from this station yet.</p>
-            ) : (
-              <ol className="recent-scans-list">
-                {recentScans.scans.map((scan) => {
-                  const ok = scan.result === "SUCCESS";
-                  return (
-                    <li key={scan.id} className={ok ? "recent-scan" : "recent-scan recent-scan-failed"}>
-                      <time dateTime={scan.timestamp}>{formatTimeOfDay(scan.timestamp, meta?.timezone)}</time>
-                      <span className="recent-scan-name">
-                        <strong>{scan.name}</strong>
-                        {scan.quantity > 1 && <span className="count-badge">×{scan.quantity}</span>}
-                        <span className="muted">
-                          {[scan.personId && scan.personId !== scan.name ? `ID ${scan.personId}` : "", scan.mealType ? formatMealLabel(scan.mealType) : ""]
-                            .filter(Boolean).join(" · ")}
-                        </span>
-                      </span>
-                      <span className={ok ? "recent-scan-status ok" : "recent-scan-status failed"}>
-                        {ok ? "Recorded" : humanizeCode(scan.failureReason ?? "FAILED")}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </div>
-        )}
         {scannerDiagnosticsEnabled && (
           <div className="scanner-diagnostics">
             <p>
@@ -532,9 +502,41 @@ export function ScanPage() {
           </div>
         )}
       </section>
-      {/* Live region so screen readers announce each scan outcome. */}
-      <div role="status" aria-live="polite">
-        <ScanResultCard result={result} />
+      <div className="scan-side">
+        {/* Live region so screen readers announce each scan outcome. */}
+        <div role="status" aria-live="polite">
+          <ScanResultCard result={result} />
+        </div>
+        {recentScans && recentScans.limit > 0 && (
+          <section className="card stack recent-scans">
+            <h3>Recently scanned</h3>
+            {recentScans.scans.length === 0 ? (
+              <p className="muted">No scans from this station yet.</p>
+            ) : (
+              <ol className="recent-scans-list">
+                {recentScans.scans.map((scan) => {
+                  const ok = scan.result === "SUCCESS";
+                  return (
+                    <li key={scan.id} className={ok ? "recent-scan" : "recent-scan recent-scan-failed"}>
+                      <time dateTime={scan.timestamp}>{formatTimeOfDay(scan.timestamp, meta?.timezone)}</time>
+                      <span className="recent-scan-name">
+                        <strong>{scan.name}</strong>
+                        {scan.quantity > 1 && <span className="count-badge">×{scan.quantity}</span>}
+                        <span className="muted">
+                          {[scan.personId && scan.personId !== scan.name ? `ID ${scan.personId}` : "", scan.mealType ? formatMealLabel(scan.mealType) : ""]
+                            .filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                      <span className={ok ? "recent-scan-status ok" : "recent-scan-status failed"}>
+                        {ok ? "Recorded" : humanizeCode(scan.failureReason ?? "FAILED")}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );
