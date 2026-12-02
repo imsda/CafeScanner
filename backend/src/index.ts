@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const { createApp } = await import('./app.js');
 const { configureSqlitePragmas } = await import('./db.js');

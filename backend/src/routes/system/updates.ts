@@ -60,7 +60,7 @@ type UpdateScriptDiagnostics = {
 
 async function getUpdateScriptDiagnostics(): Promise<UpdateScriptDiagnostics> {
   const cwd = process.cwd();
-  let repoRoot: string | null = null;
+  let repoRoot: string | null;
 
   try {
     repoRoot = await resolveRepoRoot();
@@ -71,7 +71,7 @@ async function getUpdateScriptDiagnostics(): Promise<UpdateScriptDiagnostics> {
   const resolvedScriptPath = repoRoot
     ? path.join(repoRoot, 'scripts', 'update-service.sh')
     : path.resolve(cwd, 'scripts/update-service.sh');
-  let exists = false;
+  let exists: boolean;
   let executable = false;
   let statMode: string | null = null;
 
@@ -180,7 +180,7 @@ export function registerUpdateRoutes(router: Router) {
   });
 
   router.get('/update-log', requireAdmin, async (_req, res) => {
-    let log = '';
+    let log: string;
     try {
       log = await fs.readFile(UPDATE_LOG_PATH, 'utf8');
     } catch {

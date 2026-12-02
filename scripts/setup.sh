@@ -4,8 +4,8 @@ set -euo pipefail
 # All paths below are relative to the repository root, so run from there regardless of the caller's cwd.
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-MIN_NODE_MAJOR="${MIN_NODE_MAJOR:-20}"
-NODE_MAJOR="${NODE_MAJOR:-22}"
+MIN_NODE_MAJOR="${MIN_NODE_MAJOR:-22}"
+NODE_MAJOR="${NODE_MAJOR:-24}"
 
 log() {
   echo "[setup] $*"
