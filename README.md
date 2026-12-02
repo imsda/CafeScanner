@@ -19,6 +19,9 @@ Install these once on the host before running `./scripts/setup.sh`:
   - Example: `sudo apt-get install -y git`
 - **sudo/root access + apt** (required on Ubuntu/Debian)
   - `setup.sh` installs missing app-runtime packages (Node.js/npm/npx and openssl) with `apt-get` when needed.
+- **Node.js 22.13 or newer** (Node.js 24 LTS recommended)
+  - `setup.sh` installs Node.js 24 when Node.js is missing or older than 22; `update-service.sh` stops before changing anything if the installed Node.js is too old.
+  - To upgrade an existing Ubuntu/Debian server: `curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-get install -y nodejs`, then `node -v` and run `./scripts/update-service.sh`.
 - **Database service for non-SQLite deployments** (required only if `DATABASE_URL` points to an external database)
   - `setup.sh` runs Prisma migrations and seeding, but does not install/manage PostgreSQL/MySQL server daemons.
 - **Docker** (optional)

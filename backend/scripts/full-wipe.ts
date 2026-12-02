@@ -5,7 +5,7 @@ import fs from 'fs';
 import { confirmExact } from './lib/prompt.js';
 import { resolveSqliteDbPath, SQLITE_SIDECAR_SUFFIXES } from '../src/utils/sqlitePath.js';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 const prisma = new PrismaClient();
 
 const tokenArgIdx = process.argv.indexOf('--token');

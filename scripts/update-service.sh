@@ -294,8 +294,27 @@ else
   log "DATABASE_URL is not SQLite file-based; skipping database backup."
 fi
 
+# The pulled code declares the Node.js version it needs in package.json "engines".
+# Stop before installing anything if this machine's Node.js is older; the running
+# service and its current build are left untouched.
+check_node_version() {
+  local required current
+  required="$(node -p "(require('./package.json').engines || {}).node || ''" | sed -E 's/[^0-9.]//g')"
+  [[ -n "$required" ]] || return 0
+  current="$(node -p 'process.versions.node')"
+  if ! node -e '
+    const [have, need] = process.argv.slice(1).map((v) => v.split(".").map(Number));
+    const ok = have[0] > need[0] || (have[0] === need[0] && (have[1] || 0) >= (need[1] || 0));
+    process.exit(ok ? 0 : 1);
+  ' "$current" "$required"; then
+    fail "Node.js ${current} is too old; this version of CafeScanner needs Node.js ${required} or newer. The service was not changed. Upgrade Node.js (e.g. curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-get install -y nodejs), then run this script again."
+  fi
+  log "Node.js ${current} meets the required ${required}+."
+}
+
 run_step "validate tracked git status before pull" ensure_clean_tracked_files
 run_step "git pull" run_git_pull_with_retry
+run_step "check Node.js version" check_node_version
 # npm ci installs exactly what package-lock.json lists and never rewrites it, so an update
 # cannot leave a modified tracked file behind that blocks the next update.
 run_step "npm ci" npm ci

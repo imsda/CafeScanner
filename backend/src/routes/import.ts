@@ -129,8 +129,8 @@ function parsePeopleCsv(text: string, mode: MealTrackingMode): PeopleCsv {
     const personId = cell('personId');
     if (!personId) errors.push('personId is required');
 
-    let firstName = '';
-    let lastName = '';
+    let firstName: string;
+    let lastName: string;
     if (hasSplitName) {
       firstName = cell('firstName');
       lastName = cell('lastName');

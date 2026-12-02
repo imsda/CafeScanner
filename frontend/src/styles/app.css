@@ -399,3 +399,11 @@ select {
 @media (max-width: 520px) { .scan-entry { grid-template-columns: 1fr; } }
 .scan-station .people-matches li { padding-top: 0.35rem; padding-bottom: 0.35rem; }
 .scan-station .quantity-row .muted { font-size: 0.85rem; }
+/* Keep the column's content at its natural height when the right column is taller. */
+.scan-layout > * { align-self: start; }
+.scan-station { align-content: start; }
+.scan-station .scan-input { font-size: 1.05rem; padding: 0.55rem 0.75rem; }
+.scan-station .scan-entry button { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+/* The idle "Ready" card only needs room for its one line. */
+.scan-result.info { min-height: 0; }
+.scan-result.info h2 { margin-top: 0; }
