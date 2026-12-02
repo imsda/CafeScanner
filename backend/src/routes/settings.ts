@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { prisma, withSqliteTimeoutRetry } from '../db.js';
 import { getSettings, SETTINGS_PUBLIC_SELECT } from '../services/settingsService.js';
 import { requireAdmin, requireOwner } from '../middleware/auth.js';
+import { MAX_RECENT_SCANS } from '../services/recentScans.js';
 import { invalidateStudentWarningCache } from '../services/studentMealWarningService.js';
 import { DEFAULT_TIMEZONE, isValidTimezone } from '../utils/timezone.js';
 import { isHHmm, normalizeTimeValue } from '../utils/time.js';
@@ -41,7 +42,8 @@ const settingsSchema = z.object({
   tallyWeeklyViewTabName: z.string().nullable().optional(),
   tallyWeekStartsOn: z.enum(['SUNDAY', 'MONDAY']).optional(),
   studentMealWarningDays: z.number().int().min(1).max(365).optional(),
-  villageStudentMealWarningsEnabled: z.boolean().optional()
+  villageStudentMealWarningsEnabled: z.boolean().optional(),
+  recentScansCount: z.number().int().min(0).max(MAX_RECENT_SCANS).optional()
 });
 
 const armFullWipeSchema = z.object({ confirmationPhrase: z.string() });

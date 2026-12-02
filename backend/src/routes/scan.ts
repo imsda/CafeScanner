@@ -6,6 +6,7 @@ import { MAX_SCAN_QUANTITY, processScan } from '../services/scanService.js';
 import { getStudentWarningStatus } from '../services/studentMealWarningService.js';
 
 import { searchPeople } from '../services/searchPeople.js';
+import { getRecentScans } from '../services/recentScans.js';
 
 const router = asyncRouter();
 
@@ -21,7 +22,8 @@ router.get('/settings', async (req, res) => {
       personalScanDelay: user.scannerCooldownSeconds,
       defaultScanDelay: settings.scannerCooldownSeconds,
       mealTrackingMode: settings.mealTrackingMode,
-      scannerDiagnosticsEnabled: settings.scannerDiagnosticsEnabled
+      scannerDiagnosticsEnabled: settings.scannerDiagnosticsEnabled,
+      recentScansCount: settings.recentScansCount
     });
   } catch { return res.status(500).json({ error: 'Unable to load scanner preferences.' }); }
 });
@@ -37,6 +39,12 @@ router.put('/settings', async (req, res) => {
     });
     return res.json({ personalScanDelay: user.scannerCooldownSeconds });
   } catch { return res.status(500).json({ error: 'Unable to save scanner preferences.' }); }
+});
+
+// The most recent scans made by the signed-in account, for the Scan Station's "Recently scanned" list.
+router.get('/recent', async (req, res) => {
+  const settings = await prisma.setting.findUniqueOrThrow({ where: { id: 1 }, select: { recentScansCount: true } });
+  res.json({ limit: settings.recentScansCount, scans: await getRecentScans(req.session.adminUserId!, settings.recentScansCount) });
 });
 
 router.get('/people', async (req, res) => {

@@ -105,6 +105,7 @@ export interface Settings {
   tallyWeeklyViewTabName?: string | null;
   tallyWeekStartsOn?: 'SUNDAY' | 'MONDAY';
   studentMealWarningDays: number;
+  recentScansCount: number;
   googleLastAutoImportAt?: string | null;
   googleLastAutoImportSummary?: string | null;
   updatedAt: string;
@@ -216,4 +217,17 @@ export interface SystemUpdateLog {
   result: 'success' | 'failed' | 'running' | 'interrupted' | null;
   startedAt: string | null;
   log: string;
+}
+
+/** One row of the Scan Station's "Recently scanned" list (GET /scan/recent). */
+export interface RecentScan {
+  id: number;
+  timestamp: string;
+  name: string;
+  personId: string | null;
+  personType: string | null;
+  mealType: string | null;
+  result: "SUCCESS" | "FAILURE";
+  failureReason: string | null;
+  quantity: number;
 }

@@ -59,6 +59,18 @@ export function formatDateTime(value: string | Date | null | undefined, timezone
   }
 }
 
+/** Time of day only (e.g. "12:04 PM"), in the school timezone when given. */
+export function formatTimeOfDay(value: string | Date, timezone?: string): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const options: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
+  try {
+    return date.toLocaleTimeString(undefined, timezone ? { ...options, timeZone: timezone } : options);
+  } catch {
+    return date.toLocaleTimeString(undefined, options);
+  }
+}
+
 /** Formats a calendar date stored as YYYY-MM-DD without shifting it across time zones. */
 export function formatDateOnly(value: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);

@@ -75,6 +75,7 @@ export const SETTINGS_PUBLIC_SELECT = {
   tallyWeekStartsOn: true,
   studentMealWarningDays: true,
   villageStudentMealWarningsEnabled: true,
+  recentScansCount: true,
   googleLastAutoImportAt: true,
   googleLastAutoImportSummary: true,
   updatedAt: true

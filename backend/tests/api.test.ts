@@ -282,6 +282,42 @@ test('scan quantity records several meals for staff/guests but never for student
   for (const invalid of [0, 21, 1.5, '3']) assert.equal((await scan('qty-staff', invalid)).status, 400, String(invalid));
 });
 
+test('recent scans list the signed-in station\'s latest scans, newest first, using the admin setting', async () => {
+  const admin = await login('admin');
+  await prisma.adminUser.create({ data: { username: 'recent-kiosk', passwordHash, role: 'SCANNER' } });
+  const cookie = await login('recent-kiosk');
+  const names = ['Ann', 'Ben', 'Cal', 'Dee', 'Eve', 'Fay', 'Gus'];
+  for (const name of names) {
+    await prisma.person.create({ data: { firstName: name, lastName: 'Recent', personId: `recent-${name}`, codeValue: `recent-${name}`, personType: 'STAFF' } });
+    const scanned = await request('/api/scan', { method: 'POST', cookie, json: { personId: `recent-${name}`, manualMealOverride: 'LUNCH', ...(name === 'Gus' ? { quantity: 3 } : {}) } });
+    assert.equal(scanned.status, 200, name);
+  }
+  // A failed scan shows up too.
+  assert.equal((await request('/api/scan', { method: 'POST', cookie, json: { personId: 'nobody-here', manualMealOverride: 'LUNCH' } })).status, 400);
+  // Another station's scans are not listed.
+  const other = await login('scanner');
+  await request('/api/scan', { method: 'POST', cookie: other, json: { personId: 'recent-Ann', manualMealOverride: 'DINNER' } });
+
+  const recent = await (await request('/api/scan/recent', { cookie })).json();
+  assert.equal(recent.limit, 5);
+  assert.deepEqual(recent.scans.map((scan: { name: string }) => scan.name), ['nobody-here', 'Gus Recent', 'Fay Recent', 'Eve Recent', 'Dee Recent']);
+  assert.equal(recent.scans[0].result, 'FAILURE');
+  assert.equal(recent.scans[0].failureReason, 'INVALID_PERSON_ID');
+  assert.equal(recent.scans[1].quantity, 3, 'a quantity scan is one entry');
+
+  // Admins change the number for every station.
+  assert.equal((await request('/api/settings', { method: 'PUT', cookie: admin, json: { recentScansCount: 2 } })).status, 200);
+  assert.equal((await (await request('/api/scan/recent', { cookie })).json()).scans.length, 2);
+  assert.equal((await (await request('/api/scan/settings', { cookie })).json()).recentScansCount, 2);
+  assert.equal((await request('/api/settings', { method: 'PUT', cookie: admin, json: { recentScansCount: 0 } })).status, 200);
+  assert.deepEqual((await (await request('/api/scan/recent', { cookie })).json()).scans, []);
+  for (const invalid of [-1, 21, 2.5]) {
+    assert.equal((await request('/api/settings', { method: 'PUT', cookie: admin, json: { recentScansCount: invalid } })).status, 400, String(invalid));
+  }
+  assert.equal((await request('/api/settings', { method: 'PUT', cookie, json: { recentScansCount: 9 } })).status, 403, 'scanner accounts cannot change it');
+  await request('/api/settings', { method: 'PUT', cookie: admin, json: { recentScansCount: 5 } });
+});
+
 // Runs last: it exhausts the login rate limit for 127.0.0.1 in this process.
 test('login attempts are rate limited per client IP', async () => {
   let lastStatus = 0;

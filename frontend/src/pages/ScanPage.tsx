@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { ApiError, api, errorMessage } from "../api/client";
-import type { MealTrackingMode, MealType, ScanResponse, Settings } from "../api/types";
+import type { MealTrackingMode, MealType, RecentScan, ScanResponse, Settings } from "../api/types";
+import { useSchoolMeta } from "../hooks/useSchoolMeta";
 import QrScanner from "../components/QrScanner";
 import { ScanResultCard } from "../components/ScanResultCard";
 import type { ScanResultState } from "../components/ScanResultCard";
-import { formatMealLabel, formatPersonType, modeLabel } from "../lib/format";
+import { formatMealLabel, formatPersonType, formatTimeOfDay, humanizeCode, modeLabel } from "../lib/format";
 
 export type PendingCampMeetingSelection = {
   scannedValue: string;
@@ -37,6 +38,9 @@ export function ScanPage() {
   const [searchQuantity, setSearchQuantity] = useState(1);
   const [scanNotice, setScanNotice] = useState("");
   const [searchStatus, setSearchStatus] = useState("");
+  // The admin-set list length (Settings → Scanner); 0 hides the list.
+  const [recentScans, setRecentScans] = useState<{ limit: number; scans: RecentScan[] } | null>(null);
+  const { meta } = useSchoolMeta();
   useEffect(() => {
     setPeopleMatches([]);
     if (!peopleQuery.trim()) { setSearchStatus(""); return; }
@@ -118,6 +122,15 @@ export function ScanPage() {
   }, []);
 
   useEffect(() => () => clearAutoSubmitTimeout(), []);
+
+  // Recently scanned list: loaded on open and refreshed after every scan.
+  const refreshRecentScans = () => {
+    api<{ limit: number; scans: RecentScan[] }>("/scan/recent")
+      .then(setRecentScans)
+      // Keep the last list; the next scan retries.
+      .catch(() => undefined);
+  };
+  useEffect(refreshRecentScans, []);
 
   // Empties the scan box. Called the moment a code is taken from it, so a dropped or
   // duplicate read can never leave text behind for the next badge to be appended to.
@@ -205,6 +218,7 @@ export function ScanPage() {
       while (queueRef.current.length > 0) {
         const next = queueRef.current.shift()!;
         await performScan(next);
+        refreshRecentScans();
         if (next.afterScan) next.afterScan();
         else focusUsbInput();
       }
@@ -427,6 +441,36 @@ export function ScanPage() {
             })}</ul>
           </>}
         </div>
+        {recentScans && recentScans.limit > 0 && (
+          <div className="stack recent-scans">
+            <h3>Recently scanned</h3>
+            {recentScans.scans.length === 0 ? (
+              <p className="muted">No scans from this station yet.</p>
+            ) : (
+              <ol className="recent-scans-list">
+                {recentScans.scans.map((scan) => {
+                  const ok = scan.result === "SUCCESS";
+                  return (
+                    <li key={scan.id} className={ok ? "recent-scan" : "recent-scan recent-scan-failed"}>
+                      <time dateTime={scan.timestamp}>{formatTimeOfDay(scan.timestamp, meta?.timezone)}</time>
+                      <span className="recent-scan-name">
+                        <strong>{scan.name}</strong>
+                        {scan.quantity > 1 && <span className="count-badge">×{scan.quantity}</span>}
+                        <span className="muted">
+                          {[scan.personId && scan.personId !== scan.name ? `ID ${scan.personId}` : "", scan.mealType ? formatMealLabel(scan.mealType) : ""]
+                            .filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                      <span className={ok ? "recent-scan-status ok" : "recent-scan-status failed"}>
+                        {ok ? "Recorded" : humanizeCode(scan.failureReason ?? "FAILED")}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </div>
+        )}
         {scannerDiagnosticsEnabled && (
           <div className="scanner-diagnostics">
             <p>

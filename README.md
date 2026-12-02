@@ -500,6 +500,8 @@ For Tally Up, add **User Type** in column G (or another column with that header)
 
 On the scan station, **Find a person by ID or name** shows up to 20 matches. Click **Scan ID** to submit the usual scan, including cooldowns and student limits. Searching alone does not count a meal. Camp Meeting names search ticket records; scanning a shared ID follows the existing ticket selection rules.
 
+Below the name search, **Recently scanned** lists the latest scans made by the signed-in station account, newest first, with the time, name, ID, meal and whether the scan was recorded or refused (a multi-meal scan shows as one entry, e.g. ×3). It shows 5 entries by default; an admin changes the number for every station in **Settings → Scanner → Recently scanned list length** (0–20, 0 hides the list).
+
 ### Sync ownership and efficiency
 
 Google Sheets owns IDs, names, and user types. Tally write-back only updates meal-count cells for IDs already in the sheet; it does not create roster rows. The database owns scan transactions. LOG is a secondary export: normal sync appends missing transactions without clearing existing rows, and automatic LOG export runs at most every 15 minutes during scheduled meal-window checks. Manual LOG sync remains available; Rebuild LOG is the explicit full-replacement operation.
