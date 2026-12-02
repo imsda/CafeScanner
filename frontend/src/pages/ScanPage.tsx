@@ -6,7 +6,7 @@ import { useSchoolMeta } from "../hooks/useSchoolMeta";
 import QrScanner from "../components/QrScanner";
 import { ScanResultCard } from "../components/ScanResultCard";
 import type { ScanResultState } from "../components/ScanResultCard";
-import { formatMealLabel, formatPersonType, formatTimeOfDay, humanizeCode, modeLabel } from "../lib/format";
+import { formatMealLabel, formatPersonType, formatTimeOfDay, humanizeCode } from "../lib/format";
 
 export type PendingCampMeetingSelection = {
   scannedValue: string;
@@ -326,41 +326,34 @@ export function ScanPage() {
 
   return (
     <div className="scan-layout">
-      <section className="card stack">
-        <h2>Scan Station</h2>
-        <p className="muted">
-          Active tracking mode: <strong>{modeLabel(mealTrackingMode)}</strong>
-        </p>
+      <section className="card stack scan-station">
+        <div className="scan-station-header">
+          <h2>Scan Station</h2>
+          <div className="button-row" role="group" aria-label="Scanner type">
+            <button
+              className={mode === "camera" ? "primary" : "secondary"}
+              type="button"
+              onClick={() => setMode("camera")}
+            >
+              Camera Scan
+            </button>
+            <button
+              className={mode === "usb" ? "primary" : "secondary"}
+              type="button"
+              onClick={() => setMode("usb")}
+            >
+              USB Scanner
+            </button>
+          </div>
+        </div>
         {hasStudentMealWarnings && (
           <div className="scan-warning" role="status">
             <strong>Please notify administration to check Reports for students.</strong>
           </div>
         )}
-        <p className="muted">
-          Scan cooldown:{" "}
-          <strong>
-            {scanCooldownSeconds} second{scanCooldownSeconds === 1 ? "" : "s"}
-          </strong>
-        </p>
-        <div className="button-row">
-          <button
-            className={mode === "camera" ? "primary" : "secondary"}
-            type="button"
-            onClick={() => setMode("camera")}
-          >
-            Camera Scan
-          </button>
-          <button
-            className={mode === "usb" ? "primary" : "secondary"}
-            type="button"
-            onClick={() => setMode("usb")}
-          >
-            USB Scanner
-          </button>
-        </div>
-        <p className="muted">
-          {mode === "usb" ? "USB scanner ready. Scan a badge to record the meal automatically."
-            : "Scan a badge with the camera, or use the name search below."}
+        <p className="muted scan-hint">
+          {mode === "usb" ? "USB scanner ready — scan a badge." : "Scan a badge with the camera, or search by name below."}
+          {" "}Cooldown: <strong>{scanCooldownSeconds} second{scanCooldownSeconds === 1 ? "" : "s"}</strong>
         </p>
         {mode === "camera" ? (
           <QrScanner
@@ -375,24 +368,21 @@ export function ScanPage() {
             }}
           />
         ) : (
-          <form className="stack" onSubmit={onManualSubmit}>
-            <label>
-              Person ID input
-              <input
-                ref={usbInputRef}
-                className="scan-input"
-                placeholder="Scan with USB scanner or type person ID and press Enter"
-                value={manual}
-                onChange={(e) => onManualInputChange(e.target.value)}
-                onKeyDown={onManualKeyDown}
-                aria-label="Person ID input"
-                onBlur={() => {
-                  window.setTimeout(() => {
-                    if (document.activeElement === document.body) usbInputRef.current?.focus();
-                  }, 0);
-                }}
-              />
-            </label>
+          <form className="scan-entry" onSubmit={onManualSubmit}>
+            <input
+              ref={usbInputRef}
+              className="scan-input"
+              placeholder="Scan a badge or type an ID and press Enter"
+              value={manual}
+              onChange={(e) => onManualInputChange(e.target.value)}
+              onKeyDown={onManualKeyDown}
+              aria-label="Person ID input"
+              onBlur={() => {
+                window.setTimeout(() => {
+                  if (document.activeElement === document.body) usbInputRef.current?.focus();
+                }, 0);
+              }}
+            />
             <button
               className="primary"
               type="submit"
@@ -402,7 +392,7 @@ export function ScanPage() {
             </button>
           </form>
         )}
-        <p className="muted scan-notice" role="status">{scanNotice}</p>
+        {scanNotice && <p className="muted scan-notice" role="status">{scanNotice}</p>}
         <div className="stack scanner-card">
           <h3>Find Person by Name</h3>
           <label>Name or person ID
@@ -423,10 +413,10 @@ export function ScanPage() {
                   <button type="button" className="secondary" aria-label="One more meal"
                     disabled={searchQuantity >= MAX_SCAN_QUANTITY} onClick={() => setSearchQuantity((q) => Math.min(MAX_SCAN_QUANTITY, q + 1))}>+</button>
                 </div>
-                <span className="muted">For staff or guests bringing family on one ID. Students are always 1.</span>
+                <span className="muted">Staff/guests with family on one ID. Students are always 1.</span>
               </div>
             )}
-            <p className="muted">Select Scan to record a meal. Shared IDs use the normal ticket selection rules. Showing up to 20 matches.</p>
+            <p className="muted scan-hint">Select Scan to record a meal (up to 20 matches shown).</p>
             <ul className="people-matches">{peopleMatches.map((person, index) => {
               const isStudent = person.personType === "STUDENT" || person.personType === "VILLAGE_STUDENT";
               const quantity = quantityAllowed && !isStudent ? searchQuantity : 1;
