@@ -384,3 +384,18 @@ select {
 .recent-scan-status { font-size: 0.78rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px; white-space: nowrap; }
 .recent-scan-status.ok { background: #e6f5ec; color: #1f6b3e; }
 .recent-scan-status.failed { background: #fbe7e7; color: #8f2626; }
+
+/* Scan Station: compact left column so the name search fits on screen */
+.scan-station { gap: 0.6rem; }
+.scan-station h2 { margin: 0; }
+.scan-station-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.scan-station .scan-warning { padding-top: 0.55rem; padding-bottom: 0.55rem; }
+.scan-hint { margin: 0; font-size: 0.9rem; }
+.scan-entry { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: stretch; }
+.scan-entry .scan-input { margin: 0; }
+.scan-station .scanner-card { gap: 0.5rem; }
+.scan-station .scanner-card h3 { margin: 0; }
+.scan-station .scanner-card p:empty { display: none; }
+@media (max-width: 520px) { .scan-entry { grid-template-columns: 1fr; } }
+.scan-station .people-matches li { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+.scan-station .quantity-row .muted { font-size: 0.85rem; }
