@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, API_BASE, errorMessage } from "../api/client";
 import type { ReportsSummaryResponse } from "../api/types";
 import { ButtonLink } from "../components/ButtonLink";
@@ -6,7 +6,7 @@ import { StudentsNotEatingPanel } from "../components/StudentsNotEatingPanel";
 import { getRangeForPreset } from "../lib/dates";
 import { formatDateOnly, formatPersonType, modeLabel } from "../lib/format";
 import { useSchoolMeta } from "../hooks/useSchoolMeta";
-import { breakdownRowsForFilter, buildSummaryCsv, downloadTextFile } from "../lib/reportSummary";
+import { breakdownRowsForFilter, buildSummaryCsv, downloadDataUrl, downloadTextFile } from "../lib/reportSummary";
 import {
   matchesPersonTypeFilter,
   mealTotalsByPersonType,
@@ -91,6 +91,9 @@ export function ReportsPage() {
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [personTypeFilter, setPersonTypeFilter] = useState<PersonTypeFilter>("ALL");
   const { meta } = useSchoolMeta();
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const downloadMenuRef = useRef<HTMLDetailsElement>(null);
+  const [isSavingImage, setIsSavingImage] = useState(false);
 
   async function loadReport(range: { from: string; to: string } = { from: fromDate, to: toDate }) {
     setIsLoading(true);
@@ -115,6 +118,16 @@ export function ReportsPage() {
     setToDate(range.to);
     void loadReport(range);
   }
+
+  // Close the "Download summary" menu when clicking anywhere else.
+  useEffect(() => {
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const menu = downloadMenuRef.current;
+      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, []);
 
   // Load once on first render; later loads are triggered by the filter controls.
   useEffect(() => {
@@ -174,6 +187,9 @@ export function ReportsPage() {
     window.print();
   }
 
+  const typeSlug = personTypeFilter === "ALL" ? "all-types" : filterLabel.toLowerCase().replace(/\s+/g, "-");
+  const summaryFileBase = `meal-summary_${appliedFromDate}_${appliedToDate}_${typeSlug}`;
+
   function downloadSummary() {
     if (!report) return;
     const csv = buildSummaryCsv({
@@ -189,8 +205,36 @@ export function ReportsPage() {
       rows: summaryRows,
       grandTotalMeals,
     });
-    const typeSlug = personTypeFilter === "ALL" ? "all-types" : filterLabel.toLowerCase().replace(/\s+/g, "-");
-    downloadTextFile(`meal-summary_${appliedFromDate}_${appliedToDate}_${typeSlug}.csv`, csv);
+    downloadTextFile(`${summaryFileBase}.csv`, csv);
+  }
+
+  // Saves the summary exactly as it looks on screen (title, tiles and the person-type rows for
+  // the filter, without the buttons) as a PNG image.
+  async function downloadSummaryImage() {
+    const element = summaryRef.current;
+    if (!element || isSavingImage) return;
+    setIsSavingImage(true);
+    element.classList.add("capture-summary");
+    try {
+      const { toPng } = await import("html-to-image");
+      const dataUrl = await toPng(element, {
+        pixelRatio: 2,
+        backgroundColor: "#ffffff",
+        filter: (node) => !(node instanceof HTMLElement && node.classList.contains("report-downloads")),
+      });
+      downloadDataUrl(`${summaryFileBase}.png`, dataUrl);
+    } catch (imageError) {
+      setError(errorMessage(imageError, "Unable to create the summary image."));
+    } finally {
+      element.classList.remove("capture-summary");
+      setIsSavingImage(false);
+    }
+  }
+
+  function chooseDownload(kind: "csv" | "image") {
+    if (downloadMenuRef.current) downloadMenuRef.current.open = false;
+    if (kind === "csv") downloadSummary();
+    else void downloadSummaryImage();
   }
 
   const header = (
@@ -245,7 +289,7 @@ export function ReportsPage() {
 
       {report && (
         <>
-          <div className="report-summary stack">
+          <div className="report-summary stack" ref={summaryRef}>
           <h2 className="print-only">Meal summary{meta?.schoolName ? ` · ${meta.schoolName}` : ""}</h2>
           <div className="report-context">
             <p>
@@ -255,7 +299,19 @@ export function ReportsPage() {
             </p>
             <div className="report-downloads">
               <button type="button" className="secondary small" onClick={printSummary}>Print summary</button>
-              <button type="button" className="secondary small" onClick={downloadSummary}>Download summary</button>
+              <details className="menu" ref={downloadMenuRef}>
+                <summary className="btn btn-secondary small" aria-busy={isSavingImage}>
+                  {isSavingImage ? "Saving image…" : "Download summary"} <span aria-hidden="true">▾</span>
+                </summary>
+                <div className="menu-list" role="menu">
+                  <button type="button" role="menuitem" onClick={() => chooseDownload("csv")}>
+                    CSV file <span className="muted">spreadsheet</span>
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => chooseDownload("image")}>
+                    Image (PNG) <span className="muted">as shown</span>
+                  </button>
+                </div>
+              </details>
               <ButtonLink className="btn-secondary small" href={mealTotalsExportHref} target="_blank" rel="noreferrer">
                 Download meal totals
               </ButtonLink>
