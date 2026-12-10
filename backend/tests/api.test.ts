@@ -283,7 +283,7 @@ test('scan quantity records several meals for staff/guests but never for student
   for (const invalid of [0, 21, 1.5, '3']) assert.equal((await scan('qty-staff', invalid)).status, 400, String(invalid));
 });
 
-test('recent scans list the signed-in station\'s scans for the current meal period, newest first', async () => {
+test('recent scans list every station\'s scans for the current meal period, newest first, with totals', async () => {
   const admin = await login('admin');
   const kiosk = await prisma.adminUser.create({ data: { username: 'recent-kiosk', passwordHash, role: 'SCANNER' } });
   const cookie = await login('recent-kiosk');
@@ -297,25 +297,35 @@ test('recent scans list the signed-in station\'s scans for the current meal peri
   }
   // A failed scan shows up too.
   assert.equal((await request('/api/scan', { method: 'POST', cookie, json: { personId: 'nobody-here', manualMealOverride: 'LUNCH' } })).status, 400);
-  // Another station's scans are not listed.
+  // Another station's scans are listed too.
   const other = await login('scanner');
   await request('/api/scan', { method: 'POST', cookie: other, json: { personId: 'recent-Ann', manualMealOverride: 'DINNER' } });
 
   const recent = await (await request('/api/scan/recent', { cookie })).json();
   assert.equal(recent.limit, 5, 'rows visible before the list scrolls');
   assert.ok(recent.period.since, 'the meal period start is reported');
-  // Every scan of the period is returned (the list scrolls), not just the visible rows.
-  assert.deepEqual(recent.scans.map((scan: { name: string }) => scan.name),
-    ['nobody-here', 'Gus Recent', 'Fay Recent', 'Eve Recent', 'Dee Recent', 'Cal Recent', 'Ben Recent', 'Ann Recent']);
-  assert.equal(recent.scans[0].result, 'FAILURE');
-  assert.equal(recent.scans[0].failureReason, 'INVALID_PERSON_ID');
-  assert.equal(recent.scans[1].quantity, 3, 'a quantity scan is one entry');
+  // Every scan of the period from every station is returned (the list scrolls), not just the visible rows.
+  // Earlier tests in this file also scanned during this period, so check the newest entries.
+  assert.deepEqual(recent.scans.slice(0, 9).map((scan: { name: string }) => scan.name),
+    ['recent-Ann', 'nobody-here', 'Gus Recent', 'Fay Recent', 'Eve Recent', 'Dee Recent', 'Cal Recent', 'Ben Recent', 'Ann Recent']);
+  assert.equal(recent.scans[0].personId, 'recent-Ann', 'the other station\'s scan (refused, so listed by the scanned ID)');
+  assert.equal(recent.scans[1].result, 'FAILURE');
+  assert.equal(recent.scans[1].failureReason, 'INVALID_PERSON_ID');
+  assert.equal(recent.scans[2].quantity, 3, 'a quantity scan is one entry');
+  assert.ok(!recent.scans.some((scan: { name: string }) => scan.name === 'yesterday'), 'scans before the period are not listed');
+  // Totals cover every station and count each meal of a quantity scan.
+  const since = new Date(recent.period.since);
+  assert.deepEqual(recent.totals, {
+    mealsRecorded: await prisma.scanTransaction.count({ where: { timestamp: { gte: since }, result: 'SUCCESS' } }),
+    refused: await prisma.scanTransaction.count({ where: { timestamp: { gte: since }, result: 'FAILURE' } })
+  });
+  assert.ok(recent.totals.mealsRecorded >= 10, 'includes the 3 meals of the quantity scan');
 
   // Admins change the visible rows for every station; 0 hides the list.
   assert.equal((await request('/api/settings', { method: 'PUT', cookie: admin, json: { recentScansCount: 2 } })).status, 200);
   const two = await (await request('/api/scan/recent', { cookie })).json();
   assert.equal(two.limit, 2);
-  assert.equal(two.scans.length, 8);
+  assert.equal(two.scans.length, recent.scans.length);
   assert.equal((await (await request('/api/scan/settings', { cookie })).json()).recentScansCount, 2);
   assert.equal((await request('/api/settings', { method: 'PUT', cookie: admin, json: { recentScansCount: 0 } })).status, 200);
   assert.deepEqual((await (await request('/api/scan/recent', { cookie })).json()).scans, []);
