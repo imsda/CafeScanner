@@ -5,6 +5,8 @@ import { ButtonLink } from "../components/ButtonLink";
 import { StudentsNotEatingPanel } from "../components/StudentsNotEatingPanel";
 import { getRangeForPreset } from "../lib/dates";
 import { formatDateOnly, formatPersonType, modeLabel } from "../lib/format";
+import { useSchoolMeta } from "../hooks/useSchoolMeta";
+import { breakdownRowsForFilter, buildSummaryCsv, downloadTextFile } from "../lib/reportSummary";
 import {
   matchesPersonTypeFilter,
   mealTotalsByPersonType,
@@ -88,6 +90,7 @@ export function ReportsPage() {
   const [sortKey, setSortKey] = useState<MealTotalsSortKey>("name");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [personTypeFilter, setPersonTypeFilter] = useState<PersonTypeFilter>("ALL");
+  const { meta } = useSchoolMeta();
 
   async function loadReport(range: { from: string; to: string } = { from: fromDate, to: toDate }) {
     setIsLoading(true);
@@ -158,6 +161,37 @@ export function ReportsPage() {
     ...(personTypeFilter !== "ALL" ? { personType: personTypeFilter } : {}),
   })}`;
   const filterLabel = personTypeFilterLabel(personTypeFilter);
+  const summaryRows = breakdownRowsForFilter(typeBreakdown, personTypeFilter);
+
+  // Prints only the summary (date line, meal tiles and the person-type rows for the filter).
+  function printSummary() {
+    document.body.classList.add("print-summary");
+    const done = () => {
+      document.body.classList.remove("print-summary");
+      window.removeEventListener("afterprint", done);
+    };
+    window.addEventListener("afterprint", done);
+    window.print();
+  }
+
+  function downloadSummary() {
+    if (!report) return;
+    const csv = buildSummaryCsv({
+      schoolName: meta?.schoolName,
+      from: appliedFromDate,
+      to: appliedToDate,
+      rangeLabel: describeRange(appliedFromDate, appliedToDate),
+      filterLabel,
+      mode: modeLabel(report.mealTrackingMode),
+      totals: selectedTypeTotals,
+      scans: report.stats.scans,
+      failedScans: report.stats.failedScans,
+      rows: summaryRows,
+      grandTotalMeals,
+    });
+    const typeSlug = personTypeFilter === "ALL" ? "all-types" : filterLabel.toLowerCase().replace(/\s+/g, "-");
+    downloadTextFile(`meal-summary_${appliedFromDate}_${appliedToDate}_${typeSlug}.csv`, csv);
+  }
 
   const header = (
     <div className="reports-header">
@@ -211,6 +245,8 @@ export function ReportsPage() {
 
       {report && (
         <>
+          <div className="report-summary stack">
+          <h2 className="print-only">Meal summary{meta?.schoolName ? ` · ${meta.schoolName}` : ""}</h2>
           <div className="report-context">
             <p>
               <strong>{describeRange(appliedFromDate, appliedToDate)}</strong>
@@ -218,6 +254,8 @@ export function ReportsPage() {
               {isLoading && <span className="muted"> · Updating…</span>}
             </p>
             <div className="report-downloads">
+              <button type="button" className="secondary small" onClick={printSummary}>Print summary</button>
+              <button type="button" className="secondary small" onClick={downloadSummary}>Download summary</button>
               <ButtonLink className="btn-secondary small" href={mealTotalsExportHref} target="_blank" rel="noreferrer">
                 Download meal totals
               </ButtonLink>
@@ -270,7 +308,11 @@ export function ReportsPage() {
                     const share = percent(row.totals.total, grandTotalMeals);
                     const selected = row.filter === personTypeFilter;
                     return (
-                      <tr key={row.filter} className={[row.summary ? "summary-row" : "", selected ? "selected-row" : ""].join(" ").trim() || undefined}>
+                      <tr key={row.filter} className={[
+                        row.summary ? "summary-row" : "",
+                        selected ? "selected-row" : "",
+                        summaryRows.includes(row) ? "" : "outside-filter",
+                      ].join(" ").trim() || undefined}>
                         <th scope="row">
                           <button type="button" className="link-button" aria-pressed={selected}
                             title={`Show ${row.label.toLowerCase()}`} onClick={() => setPersonTypeFilter(row.filter)}>
@@ -297,6 +339,8 @@ export function ReportsPage() {
               </table>
             </div>
           </section>
+
+          </div>
 
           <section className="stack-tight">
             <div className="section-heading">

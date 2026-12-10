@@ -413,3 +413,14 @@ select {
 .recent-scans-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .recent-scans-heading .muted { font-size: 0.85rem; }
 .recent-scans-list { overflow-y: auto; overscroll-behavior: contain; padding-right: 0.25rem; }
+
+/* Reports: "Print summary" prints only the overview and the person-type rows for the filter. */
+.print-only { display: none; }
+@media print {
+  body.print-summary .print-only { display: block; margin: 0 0 0.5rem; }
+  body.print-summary .reports > :not(.report-summary) { display: none !important; }
+  body.print-summary .report-summary tr.outside-filter { display: none; }
+  body.print-summary .report-summary tr.selected-row th, body.print-summary .report-summary tr.selected-row td { background: none; }
+  .report-summary .share-bar, .report-summary .kpi { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .report-summary .link-button { color: inherit; text-decoration: none; }
+}
