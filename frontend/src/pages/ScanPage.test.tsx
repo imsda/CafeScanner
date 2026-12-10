@@ -130,7 +130,7 @@ describe('Recently scanned list', () => {
       if (request.url.endsWith('/scan/settings')) return { json: { scannerCooldownSeconds: 1, mealTrackingMode: 'tally', scannerDiagnosticsEnabled: false } };
       if (request.url.endsWith('/scan/warnings/status')) return { json: { hasWarnings: false } };
       if (request.url.endsWith('/meta')) return { json: { schoolName: 'Test', timezone: 'UTC', mealTrackingMode: 'tally' } };
-      if (request.url.endsWith('/scan/recent')) return { json: { limit, period: { mealType: 'LUNCH', since: '2026-11-17T17:00:00.000Z' }, scans: limit > 0 ? scans : [] } };
+      if (request.url.endsWith('/scan/recent')) return { json: { limit, period: { mealType: 'LUNCH', since: '2026-11-17T17:00:00.000Z' }, totals: { mealsRecorded: scans.filter((s) => s.result === 'SUCCESS').reduce((n, s) => n + s.quantity, 0), refused: scans.filter((s) => s.result === 'FAILURE').length }, scans: limit > 0 ? scans : [] } };
       if (request.url.endsWith('/scan') && request.method === 'POST') {
         scans = [recentRow(2, 'Ben Recent', { quantity: 3 }), recentRow(-1, 'bad-id', { result: 'FAILURE', failureReason: 'INVALID_PERSON_ID', personId: 'bad-id' }), ...scans];
         return success(request);
@@ -145,13 +145,13 @@ describe('Recently scanned list', () => {
     const { box, user } = setupRecent(5);
     expect(await screen.findByText('Recently scanned')).toBeInTheDocument();
     expect(screen.getByText('Ann Recent')).toBeInTheDocument();
-    expect(screen.getByText(/Lunch · 1 scan$/)).toBeInTheDocument();
+    expect(screen.getByText(/meal recorded/).textContent).toBe('Lunch · 1 meal recorded');
 
     await user.type(box, '2{Enter}');
     expect(await screen.findByText('Ben Recent')).toBeInTheDocument();
     expect(screen.getByText('×3')).toBeInTheDocument();
     expect(screen.getByText('Invalid person id')).toBeInTheDocument();
-    expect(screen.getByText(/Lunch · 3 scans$/)).toBeInTheDocument();
+    expect(screen.getByText(/meals recorded/).textContent).toBe('Lunch · 4 meals recorded · 1 refused');
     const names = screen.getAllByRole('listitem').map((item) => item.textContent ?? '').filter((text) => /Recent|bad-id/.test(text));
     expect(names[0]).toContain('Ben Recent');
   });

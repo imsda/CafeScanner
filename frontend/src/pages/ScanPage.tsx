@@ -503,15 +503,16 @@ export function ScanPage() {
               <h3>Recently scanned</h3>
               <span className="muted">
                 {recentScans.period.mealType ? formatMealLabel(recentScans.period.mealType) : "Today"}
-                {" · "}{recentScans.scans.length} scan{recentScans.scans.length === 1 ? "" : "s"}
+                {" · "}<strong>{recentScans.totals.mealsRecorded}</strong> meal{recentScans.totals.mealsRecorded === 1 ? "" : "s"} recorded
+                {recentScans.totals.refused > 0 && <>{" · "}{recentScans.totals.refused} refused</>}
               </span>
             </div>
             {recentScans.scans.length === 0 ? (
-              <p className="muted">No scans from this station yet this meal period.</p>
+              <p className="muted">No scans yet this meal period.</p>
             ) : (
               <ol
                 className="recent-scans-list"
-                aria-label="Scans this meal period, newest first"
+                aria-label="All stations\u2019 scans this meal period, newest first"
                 // The admin setting is how many rows show before the list scrolls.
                 style={{ maxHeight: `calc(${recentScans.limit} * var(--recent-scan-row))` }}
                 tabIndex={0}

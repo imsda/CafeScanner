@@ -451,7 +451,7 @@ export function SettingsPage() {
               setSettings({ ...settings, recentScansCount: Math.min(20, Math.max(0, Math.trunc(Number(e.target.value)) || 0)) })
             }
           />
-          <span className="muted">The list scrolls back through the current meal period's scans. Applies to every station.</span>
+          <span className="muted">The list scrolls back through every station's scans for the current meal period. Applies to every station.</span>
         </label>
         <label>
           Station name

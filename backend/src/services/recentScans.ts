@@ -69,12 +69,12 @@ export function currentMealPeriod(now: Date, settings: MealStartSettings): MealP
 }
 
 /**
- * Scans made by one scanner account since `since`, newest first, with the rows of a
- * quantity scan combined into one entry.
+ * Scans from every station since `since`, newest first, with the rows of a quantity scan
+ * combined into one entry.
  */
-export async function getRecentScans(adminUserId: number, since: Date): Promise<RecentScan[]> {
+export async function getRecentScans(since: Date): Promise<RecentScan[]> {
   const rows = await prisma.scanTransaction.findMany({
-    where: { adminUserId, timestamp: { gte: since } },
+    where: { timestamp: { gte: since } },
     orderBy: [{ timestamp: 'desc' }, { id: 'desc' }],
     // A quantity scan is several rows; read extra so the cap applies to list entries.
     take: MAX_PERIOD_ENTRIES * 4,
@@ -114,4 +114,22 @@ export async function getRecentScans(adminUserId: number, since: Date): Promise<
     });
   }
   return scans;
+}
+
+export type MealPeriodTotals = {
+  // Meals recorded (a quantity scan counts each meal).
+  mealsRecorded: number;
+  // Scans that were refused.
+  refused: number;
+};
+
+/** Totals for every station since `since`; not limited by the list's length. */
+export async function getMealPeriodTotals(since: Date): Promise<MealPeriodTotals> {
+  const groups = await prisma.scanTransaction.groupBy({
+    by: ['result'],
+    where: { timestamp: { gte: since } },
+    _count: { _all: true }
+  });
+  const count = (result: string) => groups.find((group) => group.result === result)?._count._all ?? 0;
+  return { mealsRecorded: count('SUCCESS'), refused: count('FAILURE') };
 }
