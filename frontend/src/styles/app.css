@@ -424,3 +424,17 @@ select {
   .report-summary .share-bar, .report-summary .kpi { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .report-summary .link-button { color: inherit; text-decoration: none; }
 }
+
+/* Reports: "Download summary" menu (CSV or image). */
+.menu { position: relative; display: inline-block; }
+.menu > summary { list-style: none; cursor: pointer; user-select: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-list { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 20; min-width: 13rem; display: grid; padding: 0.3rem; background: #fff; border: 1px solid #c3d4ea; border-radius: 8px; box-shadow: 0 6px 18px rgba(12, 44, 88, 0.14); }
+.menu-list button { display: flex; justify-content: space-between; gap: 0.75rem; border: none; background: none; text-align: left; padding: 0.45rem 0.6rem; font-size: 0.88rem; border-radius: 6px; }
+.menu-list button:hover, .menu-list button:focus-visible { background: #eef4fc; }
+.menu-list .muted { font-size: 0.78rem; }
+/* While the summary is being saved as an image: same look as the screen, plus a title,
+   only the rows for the filter, and white padding around it. */
+.report-summary.capture-summary { background: #fff; padding: 1.25rem; }
+.report-summary.capture-summary .print-only { display: block; margin: 0; }
+.report-summary.capture-summary tr.outside-filter { display: none; }

@@ -73,3 +73,13 @@ export function downloadTextFile(filename: string, text: string, type = "text/cs
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
+
+/** Saves a data: URL (e.g. a PNG made in the browser) as a file. */
+export function downloadDataUrl(filename: string, dataUrl: string) {
+  const link = document.createElement("a");
+  link.href = dataUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
