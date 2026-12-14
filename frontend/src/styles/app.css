@@ -438,3 +438,8 @@ select {
 .report-summary.capture-summary { background: #fff; padding: 1.25rem; }
 .report-summary.capture-summary .print-only { display: block; margin: 0; }
 .report-summary.capture-summary tr.outside-filter { display: none; }
+
+/* People table: compact in-row fields so the table fits the page instead of scrolling sideways. */
+.people-table .people-number-input { width: 4.75rem; min-width: 0; }
+.people-table .people-type-select { width: auto; max-width: 11rem; padding: 0.22rem 0.35rem; border-radius: 6px; font-size: 0.82rem; }
+.people-table .people-actions { flex-wrap: nowrap; }

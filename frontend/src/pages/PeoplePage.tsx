@@ -541,15 +541,15 @@ export function PeoplePage() {
                 </>
               ) : isCountdown ? (
                 <>
-                  <th>Breakfast Remaining</th>
-                  <th>Lunch Remaining</th>
-                  <th>Dinner Remaining</th>
+                  <th title="Breakfast remaining">Breakfast left</th>
+                  <th title="Lunch remaining">Lunch left</th>
+                  <th title="Dinner remaining">Dinner left</th>
                 </>
               ) : (
                 <>
-                  <th>Breakfast Count</th>
-                  <th>Lunch Count</th>
-                  <th>Dinner Count</th>
+                  <th>Breakfast</th>
+                  <th>Lunch</th>
+                  <th>Dinner</th>
                   <th>Total</th>
                 </>
               )}
@@ -569,7 +569,7 @@ export function PeoplePage() {
                   </td>
                   <td>{p.personId}</td>
                   {isTally && <td>
-                    <select aria-label={`User type for ${personDisplayName(p)}`} value={p.personType}
+                    <select className="people-type-select" aria-label={`User type for ${personDisplayName(p)}`} value={p.personType}
                       onChange={(e) => setPeople((curr) => curr.map((row) => row.id === p.id
                         ? { ...row, personType: e.target.value as PersonRecord['personType'] } : row))}>
                       <PersonTypeOptions />
