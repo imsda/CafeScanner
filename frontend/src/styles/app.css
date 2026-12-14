@@ -443,3 +443,8 @@ select {
 .people-table .people-number-input { width: 4.75rem; min-width: 0; }
 .people-table .people-type-select { width: auto; max-width: 11rem; padding: 0.22rem 0.35rem; border-radius: 6px; font-size: 0.82rem; }
 .people-table .people-actions { flex-wrap: nowrap; }
+
+/* People: "Add person" form. Columns wide enough for "4: Village Student", and inputs lined
+   up along the bottom even when a label wraps onto two lines. */
+.grid-form-people { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); align-items: end; }
+.grid-form-people .add-person-btn { grid-column: 1 / -1; }
