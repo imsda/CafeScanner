@@ -448,3 +448,35 @@ select {
    up along the bottom even when a label wraps onto two lines. */
 .grid-form-people { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); align-items: end; }
 .grid-form-people .add-person-btn { grid-column: 1 / -1; }
+
+/* People table on tablets: tighter cells, names wrap, row buttons in a 2x2 grid. */
+@media (max-width: 1050px) {
+  .people-table { min-width: 0; font-size: 0.8rem; }
+  .people-table th, .people-table td { padding: 0.25rem 0.3rem; }
+  .people-table th { white-space: normal; }
+  .people-table td.people-name { white-space: normal; min-width: 6.5rem; }
+  .people-table .people-number-input { width: 3.4rem; padding: 0.2rem 0.25rem; }
+  .people-table .people-type-select { max-width: 7.5rem; }
+  .people-table .people-actions { display: grid; grid-template-columns: repeat(2, auto); gap: 0.2rem; }
+  .people-table .people-actions .small { padding: 0.18rem 0.35rem; font-size: 0.72rem; }
+}
+
+/* People table on phones: each person becomes a card with labelled fields. */
+@media (max-width: 700px) {
+  .people-table, .people-table tbody, .people-table tr, .people-table td { display: block; width: 100%; }
+  .people-table { border: none; background: none; font-size: 0.88rem; }
+  .people-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .people-table tbody { display: grid; gap: 0.6rem; }
+  .people-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem 0.6rem; padding: 0.6rem 0.7rem; border: 1px solid #d8e4f4; border-radius: 10px; background: #fff; }
+  .people-table tr.person-inactive { background: #f4f6f9; }
+  .people-table td { border: none; padding: 0; white-space: normal; max-width: none !important; background: none !important; }
+  .people-table td[data-label]::before { content: attr(data-label); display: block; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: #5d6f86; margin-bottom: 0.1rem; }
+  .people-table td.people-name { grid-column: 1 / -1; font-size: 1rem; font-weight: 600; min-width: 0; }
+  .people-table td.people-name::before, .people-table td.people-actions-cell::before { display: none; }
+  .people-table td.people-actions-cell { grid-column: 1 / -1; padding-top: 0.35rem; border-top: 1px solid #e6eef8; }
+  .people-table .people-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .people-table .people-actions .small { padding: 0.35rem 0.75rem; font-size: 0.82rem; }
+  .people-table .people-type-select { max-width: none; width: 100%; }
+  .people-table .people-number-input { width: 100%; max-width: 5.5rem; padding: 0.3rem 0.4rem; font-size: 0.9rem; }
+  .people-table td[colspan] { grid-column: 1 / -1; }
+}
