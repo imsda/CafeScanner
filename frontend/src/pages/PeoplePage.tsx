@@ -563,41 +563,42 @@ export function PeoplePage() {
                 const isSaving = savingIds.includes(p.id);
                 return (
                 <tr key={p.id} className={p.active === false ? "person-inactive" : undefined}>
-                  <td>
+                  <td className="people-name" data-label="Name">
                     {personDisplayName(p)}
                     {p.active === false && <span className="person-inactive-label">Inactive</span>}
                   </td>
-                  <td>{p.personId}</td>
-                  {isTally && <td>
+                  <td data-label="Person ID">{p.personId}</td>
+                  {isTally && <td data-label="User type">
                     <select className="people-type-select" aria-label={`User type for ${personDisplayName(p)}`} value={p.personType}
                       onChange={(e) => setPeople((curr) => curr.map((row) => row.id === p.id
                         ? { ...row, personType: e.target.value as PersonRecord['personType'] } : row))}>
                       <PersonTypeOptions />
                     </select>
                   </td>}
-                  {hasAnyGrade && <td>{(p.grade || "").trim() || null}</td>}
+                  {hasAnyGrade && <td data-label="Grade">{(p.grade || "").trim() || null}</td>}
                   {isCampMeeting ? (
                     <>
-                      <td>{p.breakfastTotal ?? 0}</td>
-                      <td>{p.lunchTotal ?? 0}</td>
-                      <td>{p.dinnerTotal ?? 0}</td>
-                      <td>{p.breakfastAvailable ?? 0}</td>
-                      <td>{p.lunchAvailable ?? 0}</td>
-                      <td>{p.dinnerAvailable ?? 0}</td>
-                      <td>{p.breakfastRedeemed ?? 0}</td>
-                      <td>{p.lunchRedeemed ?? 0}</td>
-                      <td>{p.dinnerRedeemed ?? 0}</td>
-                      <td>{p.todayBreakfastAvailable ?? 0}</td>
-                      <td>{p.todayLunchAvailable ?? 0}</td>
-                      <td>{p.todayDinnerAvailable ?? 0}</td>
+                      <td data-label="Breakfast">{p.breakfastTotal ?? 0}</td>
+                      <td data-label="Lunch">{p.lunchTotal ?? 0}</td>
+                      <td data-label="Dinner">{p.dinnerTotal ?? 0}</td>
+                      <td data-label="Breakfast available">{p.breakfastAvailable ?? 0}</td>
+                      <td data-label="Lunch available">{p.lunchAvailable ?? 0}</td>
+                      <td data-label="Dinner available">{p.dinnerAvailable ?? 0}</td>
+                      <td data-label="Breakfast redeemed">{p.breakfastRedeemed ?? 0}</td>
+                      <td data-label="Lunch redeemed">{p.lunchRedeemed ?? 0}</td>
+                      <td data-label="Dinner redeemed">{p.dinnerRedeemed ?? 0}</td>
+                      <td data-label="Today breakfast">{p.todayBreakfastAvailable ?? 0}</td>
+                      <td data-label="Today lunch">{p.todayLunchAvailable ?? 0}</td>
+                      <td data-label="Today dinner">{p.todayDinnerAvailable ?? 0}</td>
                     </>
                   ) : isCountdown ? (
                     <>
-                      <td>
+                      <td data-label="Breakfast left">
                         <input
                           className="people-number-input"
                           type="number"
                           min={0}
+                          aria-label={`Breakfast left for ${personDisplayName(p)}`}
                           value={p.breakfastRemaining}
                           onChange={(e) =>
                             setPeople((curr) =>
@@ -615,11 +616,12 @@ export function PeoplePage() {
                           }
                         />
                       </td>
-                      <td>
+                      <td data-label="Lunch left">
                         <input
                           className="people-number-input"
                           type="number"
                           min={0}
+                          aria-label={`Lunch left for ${personDisplayName(p)}`}
                           value={p.lunchRemaining}
                           onChange={(e) =>
                             setPeople((curr) =>
@@ -635,11 +637,12 @@ export function PeoplePage() {
                           }
                         />
                       </td>
-                      <td>
+                      <td data-label="Dinner left">
                         <input
                           className="people-number-input"
                           type="number"
                           min={0}
+                          aria-label={`Dinner left for ${personDisplayName(p)}`}
                           value={p.dinnerRemaining}
                           onChange={(e) =>
                             setPeople((curr) =>
@@ -658,11 +661,12 @@ export function PeoplePage() {
                     </>
                   ) : (
                     <>
-                      <td>
+                      <td data-label="Breakfast">
                         <input
                           className="people-number-input"
                           type="number"
                           min={0}
+                          aria-label={`Breakfast for ${personDisplayName(p)}`}
                           value={p.breakfastCount}
                           onChange={(e) =>
                             setPeople((curr) =>
@@ -678,11 +682,12 @@ export function PeoplePage() {
                           }
                         />
                       </td>
-                      <td>
+                      <td data-label="Lunch">
                         <input
                           className="people-number-input"
                           type="number"
                           min={0}
+                          aria-label={`Lunch for ${personDisplayName(p)}`}
                           value={p.lunchCount}
                           onChange={(e) =>
                             setPeople((curr) =>
@@ -698,11 +703,12 @@ export function PeoplePage() {
                           }
                         />
                       </td>
-                      <td>
+                      <td data-label="Dinner">
                         <input
                           className="people-number-input"
                           type="number"
                           min={0}
+                          aria-label={`Dinner for ${personDisplayName(p)}`}
                           value={p.dinnerCount}
                           onChange={(e) =>
                             setPeople((curr) =>
@@ -718,10 +724,10 @@ export function PeoplePage() {
                           }
                         />
                       </td>
-                      <td>{p.breakfastCount + p.lunchCount + p.dinnerCount}</td>
+                      <td data-label="Total">{p.breakfastCount + p.lunchCount + p.dinnerCount}</td>
                     </>
                   )}
-                  <td>
+                  <td className="people-actions-cell" data-label="Actions">
                     <div className="people-actions">
                       {!isCampMeeting && (
                         <button
